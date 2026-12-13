@@ -1,0 +1,62 @@
+name: Build release packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ubuntu build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config libvterm-dev dpkg-dev
+
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install cmake ninja pkgconf libvterm
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            cmake --preset release -DSSHF_STATIC_VTERM=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          else
+            cmake --preset release
+          fi
+
+      - name: Build and package
+        run: |
+          cmake --build --preset release
+          cpack --config build/release/CPackConfig.cmake -B build/packages
+
+      - name: Smoke test the Debian package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./build/packages/*.deb
+          /usr/bin/sshf --help
+
+      - name: Smoke test the macOS archive
+        if: runner.os == 'macOS'
+        run: |
+          mkdir build/package-check
+          tar -xzf build/packages/*.tar.gz -C build/package-check --strip-components=1
+          build/package-check/bin/sshf --help
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sshf-${{ matrix.os }}
+          path: |
+            build/packages/*.deb
+            build/packages/*.tar.gz
+          if-no-files-found: error

@@ -1,0 +1,13 @@
+foreach(suite IN ITEMS terminal transport)
+    add_executable(sshf_${suite}_tests ${suite}.cpp)
+    target_compile_options(sshf_${suite}_tests PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(sshf_${suite}_tests PRIVATE sshf_core)
+    add_test(NAME sshf.${suite} COMMAND sshf_${suite}_tests)
+    set_tests_properties(sshf.${suite} PROPERTIES TIMEOUT 15)
+endforeach()
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME sshf.session_pty COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/session_pty.py" $<TARGET_FILE:sshf>)
+    set_tests_properties(sshf.session_pty PROPERTIES TIMEOUT 20)
+endif()
