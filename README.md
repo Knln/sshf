@@ -19,7 +19,7 @@ On Ubuntu 24.04, download the `.deb` for your architecture (`amd64` or `arm64`) 
 sudo apt install ./sshf_*.deb
 ```
 
-On macOS 15 or later, download the `arm64` archive for Apple Silicon or the `x86_64` archive for Intel. The release binary includes libvterm and uses the OpenSSH client on your Mac.
+On macOS 15 or later (Apple Silicon), download the `arm64` archive. There's no Intel macOS package — it isn't built or maintained. The release binary includes libvterm and uses the OpenSSH client on your Mac.
 
 ```sh
 mkdir -p ~/.local/bin ~/sshf-release
@@ -30,7 +30,7 @@ install -m 755 ~/sshf-release/bin/sshf ~/.local/bin/sshf
 
 ### Build from source
 
-**sshf targets macOS and Linux and tested on Ubuntu 24.04.** 
+**sshf targets macOS (Apple Silicon) and Linux, tested on Ubuntu 24.04.** 
 
 To build it, you'll need a C++23 compiler, CMake 3.24 or later, Ninja, pkg-config and libvterm 0.3.3 or later. You'll need OpenSSH to run it.
 
