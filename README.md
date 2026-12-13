@@ -1,15 +1,13 @@
 # sshf
 
+![sshf shows an underlined ls -l before the remote echo, then displays the file listing](docs/sshf-demo.gif)
+
 sshf (SSH fast) is an extensive C++23 wrapper around OpenSSH primarily used for interactive shells. On slow or unstable connections, it can show shell edits locally whilst it waits for the remote shell to echo them back. These edits stay underlined until confirmed and trails the confirmed inputs. If the echo differs, sshf will automatically roll back the rendering.
 
 For edits, sshf targets a **key-to-paint time < 16.67 ms**, which is 
 one refresh interval at 60 Hz (on a standard screen). The idea being that a human operator cannot perceive the difference in the lag which is used as a basis for the benchmark. 
 
 It has a few tricks like using dirty cells and ranges to be able to repaint only the delta of the emulated terminal and prioritises local edits over remote output whilst deliberately reconciling data before an enter key is pressed whilst preserving input order.
-
-## Demo
-
-![sshf shows an underlined ls -l before the remote echo, then displays the file listing](docs/sshf-demo.gif)
 
 ## Install
 
@@ -32,7 +30,9 @@ install -m 755 ~/sshf-release/bin/sshf ~/.local/bin/sshf
 
 ### Build from source
 
-sshf targets macOS and Linux. To build it, you'll need a C++23 compiler, CMake 3.24 or later, Ninja, pkg-config and libvterm 0.3.3 or later. You'll need OpenSSH to run it.
+**sshf targets macOS and Linux and tested on Ubuntu 24.04.** 
+
+To build it, you'll need a C++23 compiler, CMake 3.24 or later, Ninja, pkg-config and libvterm 0.3.3 or later. You'll need OpenSSH to run it.
 
 **macOS** with Xcode Command Line Tools and Homebrew ([libvterm package](https://formulae.brew.sh/formula/libvterm))
 
@@ -108,10 +108,12 @@ The [terminal tests](tests/terminal.cpp) cover editing and rendering. The [trans
 
 In local PTY tests with simulated SSH, all 200 edits painted within the 16.67 ms target. Timings exclude the network and display.
 
-| Workload | Simulated echo | Median | P95 | P99 | Maximum |
-|---|---|---:|---:|---:|---:|
-| 10 keys/s | 20 ms | 0.25 ms | 0.81 ms | 1.06 ms | 2.54 ms |
-| 20 keys/s | 100, 250, 400 ms in order | 0.22 ms | 0.84 ms | 1.07 ms | 1.26 ms |
+| Workload | Median | P95 | P99 | Maximum |
+|---|---:|---:|---:|---:|
+| Keystroke → local paint at 10 keys/s, 20 ms | 0.14 ms | 0.31 ms | 0.33 ms | 0.34 ms |
+| Keystroke → local paint at 20 keys/s, various 100–400 ms | 0.14 ms | 0.28 ms | 0.34 ms | 0.35 ms |
+| Keystroke → SSH peer during a 256 KiB output burst | 0.99 ms | 1.27 ms | 1.31 ms | 1.33 ms |
+| First keystroke after the prompt appears → local paint | 0.01 ms | 0.02 ms | 0.03 ms | 0.24 ms |
 
 Build the release executable and run `python3 tests/interactive_latency.py build/release/sshf`. It measures key-to-paint latency through local PTYs at a marked prompt. It sends 10 keys per second with a 20 ms simulated echo delay and reports the median, P95, P99 and maximum.
 

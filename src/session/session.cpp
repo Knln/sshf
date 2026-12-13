@@ -41,7 +41,8 @@ void Session::receive_remote_output() {
     ByteChunk chunk;
     // Bound remote work so local input gets another turn.
     const auto output_batch_deadline = Clock::now() + output_batch_duration;
-    for (int count = 0; count < output_batch_chunks && Clock::now() < output_batch_deadline && transport_.receive(chunk); ++count) {
+    int count = 0;
+    for (; count < output_batch_chunks && Clock::now() < output_batch_deadline && transport_.receive(chunk); ++count) {
         if (terminal_->expire_edits(Clock::now())) {
             set_notice("[Edit confirmation timed out]");
         }
