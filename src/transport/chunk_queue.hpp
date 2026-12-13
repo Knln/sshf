@@ -1,22 +1,13 @@
 #pragma once
 
-#include <array>
+#include "transport/byte_chunk.hpp"
+
 #include <condition_variable>
 #include <cstddef>
 #include <mutex>
-#include <span>
 #include <vector>
 
 namespace sshf {
-
-constexpr std::size_t chunk_size = 4096;
-
-struct ByteChunk {
-    std::array<char, chunk_size> data{};
-    std::size_t size = 0;
-
-    std::span<const char> bytes() const { return {data.data(), size}; }
-};
 
 // One producer and one consumer. The locks cover only queue bookkeeping and
 // one fixed-size copy. Only the reader uses the capacity wait.

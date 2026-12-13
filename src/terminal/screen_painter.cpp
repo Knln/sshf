@@ -1,4 +1,5 @@
 #include "terminal/screen_painter.hpp"
+#include "terminal/cell_attributes.hpp"
 #include "terminal/terminal_model.hpp"
 
 #include <charconv>

@@ -5,15 +5,23 @@
 #include "session/remote_paint_schedule.hpp"
 #include "session/pending_input.hpp"
 #include "session/bracketed_paste.hpp"
-#include "transport/pty_transport.hpp"
-#include "transport/local_terminal.hpp"
-#include "transport/ssh_process.hpp"
+#include "session/paste_protocol.hpp"
+#include "transport/byte_chunk.hpp"
 #include "terminal/terminal_model.hpp"
 #include "terminal/screen_painter.hpp"
 
+#include <array>
 #include <optional>
+#include <string>
+#include <string_view>
+#include <sys/ioctl.h>
 
 namespace sshf {
+
+class LocalTerminal;
+class PtyTransport;
+class SshProcess;
+class WakeupPipe;
 
 struct HeldEnter {
     char byte;

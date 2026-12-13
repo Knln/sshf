@@ -1,14 +1,11 @@
 #pragma once
 
-#include <string_view>
+#include "session/paste_protocol.hpp"
+
 #include <string>
 #include <cstddef>
 
 namespace sshf {
-
-constexpr std::string_view paste_begin = "\x1b[200~";
-constexpr std::string_view paste_end = "\x1b[201~";
-constexpr std::size_t paste_limit = 4 * 1024 * 1024;
 
 enum class PasteRejection { none, too_large, control_character };
 

@@ -1,4 +1,6 @@
 #include "session/session.hpp"
+#include "transport/local_terminal.hpp"
+#include "transport/pty_transport.hpp"
 
 #include <cerrno>
 #include <system_error>

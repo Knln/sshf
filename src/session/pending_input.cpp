@@ -1,5 +1,6 @@
 #include "session/pending_input.hpp"
-#include "session/bracketed_paste.hpp"
+#include "session/paste_protocol.hpp"
+#include "transport/byte_chunk.hpp"
 #include "transport/pty_transport.hpp"
 
 #include <algorithm>

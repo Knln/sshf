@@ -1,5 +1,6 @@
 #pragma once
 
+#include "transport/byte_chunk.hpp"
 #include "transport/chunk_queue.hpp"
 #include "transport/wakeup_pipe.hpp"
 

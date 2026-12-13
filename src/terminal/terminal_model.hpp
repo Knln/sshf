@@ -1,6 +1,7 @@
 #pragma once
 
 #include "clock.hpp"
+#include "terminal/modes.hpp"
 #include "terminal/screen_damage.hpp"
 #include "terminal/shell_optimistic_render.hpp"
 

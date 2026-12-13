@@ -1,5 +1,9 @@
 #include "session/session.hpp"
+#include "transport/local_terminal.hpp"
+#include "transport/pty_transport.hpp"
 #include "transport/session_signals.hpp"
+#include "transport/ssh_process.hpp"
+#include "transport/wakeup_pipe.hpp"
 
 #include <cerrno>
 #include <cstdio>

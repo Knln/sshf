@@ -1,4 +1,6 @@
 #include "session/remote_paint_schedule.hpp"
+#include "terminal/cell_attributes.hpp"
+#include "terminal/modes.hpp"
 #include "terminal/terminal_model.hpp"
 #include "terminal/screen_painter.hpp"
 #include "transport/file_descriptor.hpp"

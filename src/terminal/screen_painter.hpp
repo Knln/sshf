@@ -1,5 +1,6 @@
 #pragma once
 
+#include "terminal/modes.hpp"
 #include "terminal/screen_types.hpp"
 
 #include <string>

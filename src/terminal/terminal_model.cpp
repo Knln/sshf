@@ -1,4 +1,5 @@
 #include "terminal/terminal_model.hpp"
+#include "terminal/cell_attributes.hpp"
 
 #include <algorithm>
 #include <limits>
