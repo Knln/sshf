@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(sshf VERSION 0.1.0 LANGUAGES CXX)
+project(sshf VERSION 1.0.0 LANGUAGES CXX)
 
 if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux)$")
     message(FATAL_ERROR "sshf requires macOS or Linux")
