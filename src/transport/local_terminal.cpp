@@ -12,20 +12,29 @@ namespace sshf {
 
 namespace {
 
+constexpr auto reset_timeout = std::chrono::milliseconds(150);
+constexpr int reset_poll_timeout_ms = 10;
+
 FileDescriptor open_local_terminal() {
 #if !defined(__APPLE__)
-    FileDescriptor controlling_terminal(open("/dev/tty", O_RDWR | O_NONBLOCK | O_CLOEXEC));
-    if (controlling_terminal.get() >= 0) return controlling_terminal;
+    FileDescriptor controlling_terminal{open("/dev/tty", O_RDWR | O_NONBLOCK | O_CLOEXEC)};
+    if (controlling_terminal.get() >= 0) {
+        return controlling_terminal;
+    }
 #endif
     // Darwin poll() cannot watch the /dev/tty alias. Open the actual terminal
     // device so the session can poll it without changing stdin's file flags.
     char terminal_path[PATH_MAX];
     const int name_error = ttyname_r(STDIN_FILENO, terminal_path, sizeof(terminal_path));
-    if (name_error != 0) system_failure("identify input terminal", name_error);
+    if (name_error != 0) {
+        system_failure("identify input terminal", name_error);
+    }
 
     struct stat input{}, reopened{};
-    if (fstat(STDIN_FILENO, &input) == -1) system_failure("stat input terminal");
-    FileDescriptor terminal(open(terminal_path, O_RDWR | O_NONBLOCK | O_NOCTTY | O_CLOEXEC));
+    if (fstat(STDIN_FILENO, &input) == -1) {
+        system_failure("stat input terminal");
+    }
+    FileDescriptor terminal{open(terminal_path, O_RDWR | O_NONBLOCK | O_NOCTTY | O_CLOEXEC)};
     if (terminal.get() < 0 || fstat(terminal.get(), &reopened) == -1) {
         system_failure("open input terminal");
     }
@@ -58,7 +67,7 @@ LocalTerminal::~LocalTerminal() {
             "\x1b[?1005l\x1b[?1006l\x1b[?1015l\x1b[?1016l\x1b[?2004l"
             "\x1b[?1l\x1b>\x1b[0 q\x1b[?7h\x1b[?25h\x1b[?1049l\x1b[23;0t";
         std::size_t offset = 0;
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(150);
+        const auto deadline = std::chrono::steady_clock::now() + reset_timeout;
         while (offset < sizeof(reset) - 1 && std::chrono::steady_clock::now() < deadline) {
             const ssize_t count = write(fd_.get(), reset + offset, sizeof(reset) - 1 - offset);
             if (count > 0) {
@@ -67,7 +76,7 @@ LocalTerminal::~LocalTerminal() {
                 continue;
             } else if (count == -1 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
                 pollfd ready{fd_.get(), POLLOUT, 0};
-                (void)poll(&ready, 1, 10);
+                (void)poll(&ready, 1, reset_poll_timeout_ms);
             } else {
                 break;
             }

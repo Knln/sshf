@@ -11,13 +11,17 @@ void BracketedPaste::start(bool bracketed) {
     multiline_ = false;
     // Start with room for the opening marker so a bracketed submission is
     // a single ordered segment with the original payload in the middle.
-    if (include_remote_markers_) bytes_ = paste_begin;
+    if (include_remote_markers_) {
+        bytes_ = paste_begin;
+    }
 }
 
 bool BracketedPaste::read(char byte) {
     if (byte == paste_end[matched_prefix_length_]) {
         ++matched_prefix_length_;
-        if (matched_prefix_length_ < paste_end.size()) return false;
+        if (matched_prefix_length_ < paste_end.size()) {
+            return false;
+        }
         active_ = false;
         return true;
     }
@@ -35,7 +39,9 @@ bool BracketedPaste::read(char byte) {
 }
 
 void BracketedPaste::append_payload_byte(char byte) {
-    if (rejection_ != PasteRejection::none) return;
+    if (rejection_ != PasteRejection::none) {
+        return;
+    }
     const auto byte_value = static_cast<unsigned char>(byte);
     const auto opening_marker_bytes = include_remote_markers_ ? paste_begin.size() : 0;
     if (bytes_.size() - opening_marker_bytes == paste_limit) {

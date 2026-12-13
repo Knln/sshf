@@ -1,5 +1,6 @@
 #pragma once
 
+#include "clock.hpp"
 #include "terminal/screen_damage.hpp"
 #include "terminal/shell_optimistic_render.hpp"
 
@@ -64,6 +65,7 @@ private:
     friend class ShellOptimisticRender;
 
     static constexpr std::size_t reply_limit = 64 * 1024;
+    static constexpr std::size_t title_limit = 256;
     using VTermOwner = std::unique_ptr<VTerm, decltype(&vterm_free)>;
 
     static int damage_callback(VTermRect rect, void* user);

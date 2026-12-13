@@ -14,7 +14,7 @@ void usage(FILE* output) {
     std::fputs(
         "Usage: sshf [--native] ssh-arguments...\n"
         "Optimistic rendering / Predictive rendering is on by default.\n"
-        "  --native   Pass terminal bytes through directly using the same PTY transport\n",
+        "  --native   Pass terminal bytes through directly using the same PTY transport\n"
         "  --help     Help text for sshf.\n",
         output);
 }
@@ -24,8 +24,9 @@ void usage(FILE* output) {
 int main(int argc, char* argv[]) {
     try {
         sshf::SessionOptions options;
-        for (int index = 1; index < argc; ++index) {
-            const std::string_view argument(argv[index]);
+        int index = 1;
+        for (; index < argc; ++index) {
+            const std::string_view argument{argv[index]};
             if (argument == "--help") {
                 usage(stdout);
                 return 0;
@@ -48,7 +49,8 @@ int main(int argc, char* argv[]) {
         arguments.push_back(nullptr);
 
         if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
-            // Keep SSH's original file descriptor semantics for pipelines and redirection.
+            // Keep SSH's original file descriptor semantics for pipelines.
+            // exec'd over to ssh if it's not a terminal process.
             execvp(arguments.front(), arguments.data());
             throw std::runtime_error("could not execute ssh");
         }

@@ -12,16 +12,23 @@ namespace sshf {
 namespace {
 
 using namespace std::chrono_literals;
+constexpr int confirmation_timeout_multiplier = 2;
+constexpr auto confirmation_timeout_margin = 500ms;
 constexpr auto minimum_confirmation_timeout = 3000ms;
 constexpr auto maximum_confirmation_timeout = 8000ms;
+constexpr auto latency_refresh_interval = 1s;
 
 enum class EchoMatch { none, partial, full };
 
 EchoMatch match_echo(std::string_view observed, std::initializer_list<std::string_view> candidates) {
     auto match = EchoMatch::none;
     for (const auto candidate : candidates) {
-        if (candidate == observed) return EchoMatch::full;
-        if (candidate.starts_with(observed)) match = EchoMatch::partial;
+        if (candidate == observed) {
+            return EchoMatch::full;
+        }
+        if (candidate.starts_with(observed)) {
+            match = EchoMatch::partial;
+        }
     }
     return match;
 }
@@ -34,7 +41,9 @@ ShellOptimisticRender::ShellOptimisticRender(bool enabled, ScreenDamage& damage)
 }
 
 void ShellOptimisticRender::consume_prompt_marker(const TerminalModel& screen, VTermStringFragment fragment) {
-    if (fragment.initial) prompt_marker_length_ = 0;
+    if (fragment.initial) {
+        prompt_marker_length_ = 0;
+    }
     if (prompt_marker_length_ <= prompt_marker_buffer_.size()) {
         if (fragment.len > prompt_marker_buffer_.size() - prompt_marker_length_) {
             prompt_marker_length_ = prompt_marker_buffer_.size() + 1;
@@ -47,8 +56,11 @@ void ShellOptimisticRender::consume_prompt_marker(const TerminalModel& screen, V
         const std::string_view marker(prompt_marker_buffer_.data(), prompt_marker_length_);
         if (marker == "B" || marker == "B;sshf=1") {
             // The emulation parser calls this after processing text before the marker.
-            if (enabled_) begin_prompt(screen, marker == "B;sshf=1");
-            else leave_prompt();
+            if (enabled_) {
+                begin_prompt(screen, marker == "B;sshf=1");
+            } else {
+                leave_prompt();
+            }
         } else if (marker == "A" || marker == "C" || marker == "D" || marker.starts_with("D;")) {
             leave_prompt();
         }
@@ -62,7 +74,9 @@ void ShellOptimisticRender::observe_batch(std::string_view bytes) {
 }
 
 void ShellOptimisticRender::observe(const TerminalModel& screen, char byte) {
-    if (consume_prompt_erase_byte(byte)) return;
+    if (consume_prompt_erase_byte(byte)) {
+        return;
+    }
     if (has_pending_edits()) {
         reconcile(screen, byte);
     } else {
@@ -82,7 +96,9 @@ void ShellOptimisticRender::begin_prompt(const TerminalModel& screen, bool requi
 
 bool ShellOptimisticRender::begin_command_line(const TerminalModel& screen) {
     const auto start = screen.confirmed_cursor();
-    if (!screen.can_predict_at(start)) return false;
+    if (!screen.can_predict_at(start)) {
+        return false;
+    }
     command_start_ = start;
     command_length_ = command_cursor_offset_ = 0;
     return true;
@@ -91,7 +107,9 @@ bool ShellOptimisticRender::begin_command_line(const TerminalModel& screen) {
 bool ShellOptimisticRender::consume_prompt_erase_byte(char byte) {
     // Readline can clear the remaining line after printing the prompt marker.
     constexpr std::string_view erase_to_end_of_line = "\x1b[K";
-    if (!prompt_erase_prefix_length_) return false;
+    if (!prompt_erase_prefix_length_) {
+        return false;
+    }
 
     const auto prefix_length = *prompt_erase_prefix_length_;
     if (byte == erase_to_end_of_line[prefix_length]) {
@@ -102,7 +120,9 @@ bool ShellOptimisticRender::consume_prompt_erase_byte(char byte) {
     }
 
     prompt_erase_prefix_length_.reset();
-    if (prefix_length == 0) return false;
+    if (prefix_length == 0) {
+        return false;
+    }
 
     // An escape prefix was already consumed. This byte cannot be plain echo.
     suspend();
@@ -116,13 +136,17 @@ bool ShellOptimisticRender::apply(const TerminalModel& screen, Edit edit, char c
         // An unmarked line must echo a real edit before we render edits optimistically.
         shell_context_ = ShellContext::probing;
     }
-    if (shell_context_ != ShellContext::editing && shell_context_ != ShellContext::probing) return false;
+    if (shell_context_ != ShellContext::editing && shell_context_ != ShellContext::probing) {
+        return false;
+    }
     if (pending_edits_.size() == pending_edit_limit && first_pending_edit_ != 0) {
         const auto first_pending = pending_edits_.begin() + static_cast<std::ptrdiff_t>(first_pending_edit_);
         pending_edits_.erase(pending_edits_.begin(), first_pending);
         first_pending_edit_ = 0;
     }
-    if (pending_edits_.size() == pending_edit_limit) return false;
+    if (pending_edits_.size() == pending_edit_limit) {
+        return false;
+    }
 
     int first_offset = command_cursor_offset_;
     int end_offset = command_cursor_offset_;
@@ -136,7 +160,9 @@ bool ShellOptimisticRender::apply(const TerminalModel& screen, Edit edit, char c
         end_offset = command_length_;
         break;
     case Edit::backspace:
-        if (command_cursor_offset_ == 0 || command_cursor_offset_ != command_length_) return false;
+        if (command_cursor_offset_ == 0 || command_cursor_offset_ != command_length_) {
+            return false;
+        }
         --command_cursor_offset_;
         --command_length_;
         first_offset = command_cursor_offset_;
@@ -154,11 +180,15 @@ bool ShellOptimisticRender::apply(const TerminalModel& screen, Edit edit, char c
         break;
     }
     case Edit::left:
-        if (command_cursor_offset_ == 0) return false;
+        if (command_cursor_offset_ == 0) {
+            return false;
+        }
         --command_cursor_offset_;
         break;
     case Edit::right:
-        if (command_cursor_offset_ == command_length_) return false;
+        if (command_cursor_offset_ == command_length_) {
+            return false;
+        }
         ++command_cursor_offset_;
         break;
     }
@@ -171,10 +201,14 @@ bool ShellOptimisticRender::apply(const TerminalModel& screen, Edit edit, char c
         std::move(expected_cells), {command_start_.row, command_start_.col + command_cursor_offset_}, first_offset,
         edit, character, now, now + confirmation_timeout()
     });
-    if (has_visible_pending_edits()) paint_row_ = command_start_.row;
+    if (has_visible_pending_edits()) {
+        paint_row_ = command_start_.row;
+    }
     if (first_offset < end_offset) {
         optimistic_cells_.include(first_offset, end_offset);
-        if (shell_context_ == ShellContext::editing) mark_command_damage(first_offset, end_offset);
+        if (shell_context_ == ShellContext::editing) {
+            mark_command_damage(first_offset, end_offset);
+        }
     }
     return true;
 }
@@ -205,7 +239,9 @@ void ShellOptimisticRender::reconcile(const TerminalModel& screen, char byte) {
         match = match_echo(observed, {"\x1b[C", "\x1b[1C"});
         break;
     }
-    if (match == EchoMatch::partial) return;
+    if (match == EchoMatch::partial) {
+        return;
+    }
     if (match == EchoMatch::none || !matches_confirmed_screen(screen, edit_record)) {
         suspend();
     } else {
@@ -223,23 +259,33 @@ void ShellOptimisticRender::reconcile(const TerminalModel& screen, char byte) {
         }
         echo_length_ = 0;
         ++first_pending_edit_;
-        if (!has_pending_edits()) clear_overlay();
-        else if (first_confirmed_edit) mark_command_damage(optimistic_cells_.first, optimistic_cells_.end);
+        if (!has_pending_edits()) {
+            clear_overlay();
+        }
+        else if (first_confirmed_edit) {
+            mark_command_damage(optimistic_cells_.first, optimistic_cells_.end);
+        }
     }
 }
 
 bool ShellOptimisticRender::matches_confirmed_screen(const TerminalModel& screen, const PendingEdit& edit_record) const {
-    if (screen.confirmed_cursor() != edit_record.expected_cursor) return false;
+    if (screen.confirmed_cursor() != edit_record.expected_cursor) {
+        return false;
+    }
     int column = command_start_.col + edit_record.first_cell_offset;
     for (char character : edit_record.expected_cells) {
-        if (screen.read_confirmed_cell(command_start_.row, column) != Cell::ascii(character)) return false;
+        if (screen.read_confirmed_cell(command_start_.row, column) != Cell::ascii(character)) {
+            return false;
+        }
         ++column;
     }
     return true;
 }
 
 void ShellOptimisticRender::clear_overlay() {
-    if (has_visible_pending_edits()) paint_row_ = command_start_.row;
+    if (has_visible_pending_edits()) {
+        paint_row_ = command_start_.row;
+    }
     if (!optimistic_cells_.empty()) {
         std::fill(pending_cell_edits_.begin() + optimistic_cells_.first,
                   pending_cell_edits_.begin() + optimistic_cells_.end, 0);
@@ -290,7 +336,8 @@ std::chrono::milliseconds ShellOptimisticRender::confirmation_timeout() const {
     // Keep room for a delayed echo without letting an unreliable link extend the
     // wait indefinitely. Only confirmed edits contribute to this history.
     const auto slowest = *std::max_element(recent_confirmation_times_.begin(), recent_confirmation_times_.end());
-    return std::clamp(2 * slowest + 500ms, minimum_confirmation_timeout, maximum_confirmation_timeout);
+    const auto timeout = confirmation_timeout_multiplier * slowest + confirmation_timeout_margin;
+    return std::clamp(timeout, minimum_confirmation_timeout, maximum_confirmation_timeout);
 }
 
 void ShellOptimisticRender::record_confirmation(Clock::time_point started_at, Clock::time_point confirmed_at) {
@@ -307,9 +354,11 @@ Clock::time_point ShellOptimisticRender::latency_refresh_deadline() const {
 }
 
 void ShellOptimisticRender::refresh_latency(Clock::time_point now) {
-    if (now < latency_refresh_deadline()) return;
+    if (now < latency_refresh_deadline()) {
+        return;
+    }
     edit_confirmation_latency_ms_ = latest_confirmation_latency_ms_;
-    next_latency_refresh_ = now + 1s;
+    next_latency_refresh_ = now + latency_refresh_interval;
 }
 
 bool ShellOptimisticRender::covers(int row, int offset) const {
@@ -324,7 +373,9 @@ bool ShellOptimisticRender::cell_awaits_confirmation(int row, int col) const {
 
 std::optional<Cell> ShellOptimisticRender::overlay_cell(int row, int col) const {
     const int offset = col - command_start_.col;
-    if (!covers(row, offset)) return std::nullopt;
+    if (!covers(row, offset)) {
+        return std::nullopt;
+    }
     return offset < command_length_ ? Cell::ascii(command_line_[offset]) : Cell{};
 }
 

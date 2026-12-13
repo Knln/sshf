@@ -1,11 +1,11 @@
 # sshf
 
-sshf (SSH fast) is a C++23 wrapper around OpenSSH primarily used for interactive shells. On slow or unstable connections, it can show shell edits locally whilst it waits for the remote shell to echo them back. These edits stay underlined until confirmed and trails the confirmed inputs. If the echo differs, sshf will automatically roll back the rendering.
+sshf (SSH fast) is an extensive C++23 wrapper around OpenSSH primarily used for interactive shells. On slow or unstable connections, it can show shell edits locally whilst it waits for the remote shell to echo them back. These edits stay underlined until confirmed and trails the confirmed inputs. If the echo differs, sshf will automatically roll back the rendering.
 
-For edits, sshf targets a key-to-paint time under 16.67 ms, which is 
-one refresh interval at 60 Hz (on a standard screen). The idea being that a human operator cannot perceive the difference in the lag which is used as a basis for the benchmark. It has a few tricks like using dirty cells and ranges to be able to repaint only the "delta" of the emulated terminal screen.
+For edits, sshf targets a **key-to-paint time < 16.67 ms**, which is 
+one refresh interval at 60 Hz (on a standard screen). The idea being that a human operator cannot perceive the difference in the lag which is used as a basis for the benchmark. 
 
-sshf prioritises local edits over remote output and data reconciliations whilst preserving input order.
+It has a few tricks like using dirty cells and ranges to be able to repaint only the delta of the emulated terminal and prioritises local edits over remote output whilst deliberately reconciling data before an enter key is pressed whilst preserving input order.
 
 ## Demo
 
@@ -105,6 +105,13 @@ ctest --preset debug
 The [terminal tests](tests/terminal.cpp) cover editing and rendering. The [transport tests](tests/transport.cpp) cover ordering and backpressure. With Python 3 available, CTest also runs the [session tests](tests/session_pty.py) with local PTYs and a simulated SSH process.
 
 ## Benchmarks
+
+In local PTY tests with simulated SSH, all 200 edits painted within the 16.67 ms target. Timings exclude the network and display.
+
+| Workload | Simulated echo | Median | P95 | P99 | Maximum |
+|---|---|---:|---:|---:|---:|
+| 10 keys/s | 20 ms | 0.25 ms | 0.81 ms | 1.06 ms | 2.54 ms |
+| 20 keys/s | 100, 250, 400 ms in order | 0.22 ms | 0.84 ms | 1.07 ms | 1.26 ms |
 
 Build the release executable and run `python3 tests/interactive_latency.py build/release/sshf`. It measures key-to-paint latency through local PTYs at a marked prompt. It sends 10 keys per second with a 20 ms simulated echo delay and reports the median, P95, P99 and maximum.
 

@@ -39,7 +39,7 @@ TerminalModel::TerminalModel(int rows, int cols, bool optimistic_render)
       confirmed_cells_(screen_area(rows, cols)),
       damage_(rows, cols), optimistic_render_(optimistic_render, damage_) {
     replies_.reserve(reply_limit);
-    title_.reserve(256);
+    title_.reserve(title_limit);
     static constexpr VTermScreenCallbacks screen_callbacks{
         .damage = damage_callback, .settermprop = property_callback, .bell = bell_callback
     };
@@ -94,7 +94,9 @@ void TerminalModel::feed_remote_chunk(std::span<const char> bytes) {
             remaining.remove_prefix(1);
             if (optimistic_render_.context() == context && generation == optimistic_render_.prompt_generation()) {
                 optimistic_render_.observe(*this, byte);
-                if (optimistic_render_.context() == ShellContext::uncertain) sync_remote_damage();
+                if (optimistic_render_.context() == ShellContext::uncertain) {
+                    sync_remote_damage();
+                }
             }
             continue;
         }
@@ -123,7 +125,9 @@ Cursor TerminalModel::cursor() const {
 
 Cell TerminalModel::read_confirmed_cell(int row, int col) const {
     VTermScreenCell source{};
-    if (!vterm_screen_get_cell(confirmed_screen_, {row, col}, &source)) return {};
+    if (!vterm_screen_get_cell(confirmed_screen_, {row, col}, &source)) {
+        return {};
+    }
     Cell cell;
     if (source.chars[0] == std::numeric_limits<std::uint32_t>::max()) {
         cell.width = 0;
@@ -131,7 +135,9 @@ Cell TerminalModel::read_confirmed_cell(int row, int col) const {
     }
     cell.width = static_cast<std::uint8_t>(std::max(1, static_cast<int>(source.width)));
     std::copy_n(source.chars, cell.characters.size(), cell.characters.begin());
-    if (cell.characters[0] == ' ' && cell.characters[1] == 0) cell.characters[0] = 0;
+    if (cell.characters[0] == ' ' && cell.characters[1] == 0) {
+        cell.characters[0] = 0;
+    }
     cell.foreground = colour(source.fg);
     cell.background = colour(source.bg);
     cell.attributes = (source.attrs.bold ? bold : 0) |
@@ -163,7 +169,9 @@ void TerminalModel::commit_remote_damage() {
 }
 
 Cell TerminalModel::display_cell(int row, int col) const {
-    if (const auto overlay = optimistic_render_.overlay_cell(row, col)) return *overlay;
+    if (const auto overlay = optimistic_render_.overlay_cell(row, col)) {
+        return *overlay;
+    }
     return confirmed_cells_[index(row, col)];
 }
 
@@ -181,7 +189,9 @@ bool TerminalModel::apply_optimistic_edit(Edit edit, char character, Clock::time
 }
 
 void TerminalModel::suspend_optimistic_render() {
-    if (!optimistic_render_.tracking_line()) return;
+    if (!optimistic_render_.tracking_line()) {
+        return;
+    }
     optimistic_render_.suspend();
     sync_remote_damage();
 }
@@ -193,7 +203,9 @@ void TerminalModel::finish_input_line() {
 bool TerminalModel::expire_edits(Clock::time_point now) {
     const auto context = optimistic_render_.context();
     const bool visible = optimistic_render_.expire(now);
-    if (optimistic_render_.context() != context) sync_remote_damage();
+    if (optimistic_render_.context() != context) {
+        sync_remote_damage();
+    }
     return visible;
 }
 

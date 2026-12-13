@@ -36,8 +36,8 @@ private:
     const WakeupPipe& session_wakeup_;
     WakeupPipe writer_wakeup_;
     WakeupPipe stop_wakeup_;
-    ChunkQueue outgoing_{32};
-    ChunkQueue incoming_{64};
+    ChunkQueue outgoing_;
+    ChunkQueue incoming_;
     std::mutex resize_mutex_;
     winsize requested_size_{};
     bool resize_pending_ = false;

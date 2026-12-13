@@ -37,7 +37,9 @@ void Session::clear_notice() {
 }
 
 void Session::update_paste_progress(Clock::time_point now) {
-    if (!paste_progress_) return;
+    if (!paste_progress_) {
+        return;
+    }
     if (now >= paste_progress_->display_until) {
         paste_progress_.reset();
     } else if (paste_progress_->display_until == Clock::time_point::max() &&
@@ -47,22 +49,35 @@ void Session::update_paste_progress(Clock::time_point now) {
 }
 
 bool Session::status_uses_spare_cells() const {
-    if (held_enter_) return false;
-    if (paste_.active()) return true;
-    if (!notice_.empty()) return notice_uses_spare_cells_;
+    if (held_enter_) {
+        return false;
+    }
+    if (paste_.active()) {
+        return true;
+    }
+    if (!notice_.empty()) {
+        return notice_uses_spare_cells_;
+    }
     return paste_progress_.has_value();
 }
 
 std::string_view Session::status() {
-    if (held_enter_) return "[Enter held. Press Ctrl+C to cancel.]";
+    if (held_enter_) {
+        return "[Enter held. Press Ctrl+C to cancel.]";
+    }
     if (paste_.active()) {
         switch (paste_.rejection()) {
-        case PasteRejection::too_large: return "[Paste exceeds 4 MiB. Discarding...]";
-        case PasteRejection::control_character: return "[Invalid paste. Discarding...]";
-        case PasteRejection::none: return "[Capturing paste...]";
+        case PasteRejection::too_large:
+            return "[Paste exceeds 4 MiB. Discarding...]";
+        case PasteRejection::control_character:
+            return "[Invalid paste. Discarding...]";
+        case PasteRejection::none:
+            return "[Capturing paste...]";
         }
     }
-    if (!notice_.empty()) return notice_;
+    if (!notice_.empty()) {
+        return notice_;
+    }
     if (paste_progress_) {
         const auto& progress = *paste_progress_;
         const auto written = transport_.written();
@@ -80,14 +95,18 @@ std::string_view Session::status() {
         paste_status_buffer_ += "% | Later keys wait]";
         return paste_status_buffer_;
     }
-    if (!pending_input_.can_accept_keyboard_read()) return "[Input paused for transport capacity]";
+    if (!pending_input_.can_accept_keyboard_read()) {
+        return "[Input paused for transport capacity]";
+    }
     return {};
 }
 
 void Session::read_local_input() {
     ByteChunk input;
     const ssize_t count = read(local_terminal_.descriptor(), input.data.data(), input.data.size());
-    if (count == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) return;
+    if (count == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
+        return;
+    }
     if (count <= 0) {
         throw std::system_error(count == -1 ? errno : EIO, std::generic_category(), "read local terminal");
     }
@@ -105,13 +124,19 @@ void Session::read_local_input() {
         accept_input(bytes, now);
         return;
     }
-    for (char byte : bytes) decode_input_byte(byte, now);
-    if (paste_.active()) last_paste_input_ = Clock::now();
+    for (char byte : bytes) {
+        decode_input_byte(byte, now);
+    }
+    if (paste_.active()) {
+        last_paste_input_ = Clock::now();
+    }
 }
 
 void Session::decode_input_byte(char byte, Clock::time_point now) {
     if (paste_.active()) {
-        if (paste_.read(byte)) finish_paste();
+        if (paste_.read(byte)) {
+            finish_paste();
+        }
     } else if (byte == interrupt_key.front()) {
         escape_sequence_length_ = 0;
         input_deadline_ = Clock::time_point::max();
@@ -121,8 +146,12 @@ void Session::decode_input_byte(char byte, Clock::time_point now) {
     } else {
         const auto value = static_cast<unsigned char>(byte);
         std::optional<Edit> edit;
-        if (value >= 0x20 && value <= 0x7e) edit = Edit::insert;
-        if (byte == '\b' || value == 0x7f) edit = Edit::backspace;
+        if (value >= 0x20 && value <= 0x7e) {
+            edit = Edit::insert;
+        }
+        if (byte == '\b' || value == 0x7f) {
+            edit = Edit::backspace;
+        }
         accept_input(std::string_view(&byte, 1), now, edit);
     }
 }
@@ -136,7 +165,9 @@ void Session::decode_escape_byte(char byte, Clock::time_point now) {
         paste_.start(terminal_->bracketed_paste());
         return;
     }
-    if (observed.size() == 1) paste_start_generation_ = terminal_->paste_context_generation();
+    if (observed.size() == 1) {
+        paste_start_generation_ = terminal_->paste_context_generation();
+    }
     const bool paste_prefix = paste_begin.starts_with(observed);
     bool edit_prefix = false;
     for (const Key& key : edit_sequences) {
@@ -162,14 +193,20 @@ void Session::decode_escape_byte(char byte, Clock::time_point now) {
 }
 
 void Session::expire_input_prefix(Clock::time_point now) {
-    if (now < input_deadline_) return;
-    if (escape_sequence_length_ != 0) accept_input(std::string_view(escape_sequence_.data(), escape_sequence_length_), now);
+    if (now < input_deadline_) {
+        return;
+    }
+    if (escape_sequence_length_ != 0) {
+        accept_input(std::string_view(escape_sequence_.data(), escape_sequence_length_), now);
+    }
     escape_sequence_length_ = 0;
     input_deadline_ = Clock::time_point::max();
 }
 
 void Session::accept_input(std::string_view bytes, Clock::time_point now, std::optional<Edit> edit) {
-    if (bytes.empty()) return;
+    if (bytes.empty()) {
+        return;
+    }
     if (bytes == interrupt_key) {
         held_enter_.reset();
         terminal_->finish_input_line();
@@ -191,7 +228,9 @@ void Session::accept_input(std::string_view bytes, Clock::time_point now, std::o
         return;
     }
     pending_input_.append(bytes);
-    if (!edit || !terminal_->apply_optimistic_edit(*edit, bytes.front(), now)) terminal_->suspend_optimistic_render();
+    if (!edit || !terminal_->apply_optimistic_edit(*edit, bytes.front(), now)) {
+        terminal_->suspend_optimistic_render();
+    }
 }
 
 void Session::finish_paste() {
@@ -215,9 +254,15 @@ void Session::finish_paste() {
         set_notice("[Multiline paste rejected. Remote bracketed paste is off]", true);
         return;
     }
-    if (paste_.empty()) return;
+    if (paste_.empty()) {
+        return;
+    }
 
-    if (paste_.bracketed()) paste_.payload().append(paste_end);
+    if (paste_.bracketed()) {
+
+        paste_.payload().append(paste_end);
+
+    }
     const auto paste_start = pending_input_.end_byte_offset();
     if (!pending_input_.append_paste(paste_.payload())) {
         set_notice("[Paste rejected. Pending input is full]", true);
@@ -232,7 +277,9 @@ void Session::try_release_enter() {
     if (submitted_prompt_generation_ && terminal_->prompt_generation() != *submitted_prompt_generation_) {
         submitted_prompt_generation_.reset();
     }
-    if (!held_enter_) return;
+    if (!held_enter_) {
+        return;
+    }
     if (terminal_->prompt_generation() != held_enter_->prompt_generation) {
         held_enter_.reset();
         set_notice("[Held Enter cancelled. Shell context changed]");
@@ -243,7 +290,9 @@ void Session::try_release_enter() {
         if (!held_enter_->required_output_chunks) {
             held_enter_->required_output_chunks = processed_output_chunks_ + transport_.incoming_chunks();
         }
-        if (processed_output_chunks_ >= *held_enter_->required_output_chunks) release_enter(held_enter_->byte);
+        if (processed_output_chunks_ >= *held_enter_->required_output_chunks) {
+            release_enter(held_enter_->byte);
+        }
     }
 }
 

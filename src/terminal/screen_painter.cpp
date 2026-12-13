@@ -11,9 +11,16 @@ namespace sshf {
 
 namespace {
 
+constexpr int cell_scan_budget = 4096;
+constexpr std::size_t write_budget = 16 * 1024;
+
 std::string format_latency_label(int latency_ms) {
-    if (latency_ms < 0) return "Keystroke RTT -- ms";
-    if (latency_ms > 999) return "Keystroke RTT >999 ms";
+    if (latency_ms < 0) {
+        return "Keystroke RTT -- ms";
+    }
+    if (latency_ms > 999) {
+        return "Keystroke RTT >999 ms";
+    }
     return "Keystroke RTT " + std::to_string(latency_ms) + " ms";
 }
 
@@ -65,18 +72,37 @@ void append_sgr_colour(std::string& output, Colour value, bool foreground) {
 
 void append_sgr(std::string& output, const Cell& cell) {
     output += "\x1b[0";
-    if (cell.attributes & bold) output += ";1";
-    if (cell.attributes & italic) output += ";3";
-    if (cell.attributes & blink) output += ";5";
-    if (cell.attributes & reverse) output += ";7";
-    if (cell.attributes & conceal) output += ";8";
-    if (cell.attributes & strike) output += ";9";
+    if (cell.attributes & bold) {
+        output += ";1";
+    }
+    if (cell.attributes & italic) {
+        output += ";3";
+    }
+    if (cell.attributes & blink) {
+        output += ";5";
+    }
+    if (cell.attributes & reverse) {
+        output += ";7";
+    }
+    if (cell.attributes & conceal) {
+        output += ";8";
+    }
+    if (cell.attributes & strike) {
+        output += ";9";
+    }
 
     switch ((cell.attributes >> underline_shift) & 3) {
-    case VTERM_UNDERLINE_SINGLE: output += ";4"; break;
-    case VTERM_UNDERLINE_DOUBLE: output += ";4:2"; break;
-    case VTERM_UNDERLINE_CURLY: output += ";4:3"; break;
-    default: break;
+    case VTERM_UNDERLINE_SINGLE:
+        output += ";4";
+        break;
+    case VTERM_UNDERLINE_DOUBLE:
+        output += ";4:2";
+        break;
+    case VTERM_UNDERLINE_CURLY:
+        output += ";4:3";
+        break;
+    default:
+        break;
     }
 
     const int font = (cell.attributes >> font_shift) & 15;
@@ -85,9 +111,15 @@ void append_sgr(std::string& output, const Cell& cell) {
         append_decimal(output, 10 + font);
     }
     const int baseline = (cell.attributes >> baseline_shift) & 3;
-    if (baseline == VTERM_BASELINE_RAISE) output += ";73";
-    if (baseline == VTERM_BASELINE_LOWER) output += ";74";
-    if (baseline == VTERM_BASELINE_NORMAL && (cell.attributes & (1 << small_shift))) output += ";75";
+    if (baseline == VTERM_BASELINE_RAISE) {
+        output += ";73";
+    }
+    if (baseline == VTERM_BASELINE_LOWER) {
+        output += ";74";
+    }
+    if (baseline == VTERM_BASELINE_NORMAL && (cell.attributes & (1 << small_shift))) {
+        output += ";75";
+    }
     append_sgr_colour(output, cell.foreground, true);
     append_sgr_colour(output, cell.background, false);
     output.push_back('m');
@@ -103,7 +135,9 @@ ScreenPainter::ScreenPainter(int rows, int cols)
 }
 
 void ScreenPainter::resize(int rows, int cols) {
-    if (rows == rows_ && cols == cols_) return;
+    if (rows == rows_ && cols == cols_) {
+        return;
+    }
     status_label_.clear();
     status_label_row_ = -1;
     latency_label_.clear();
@@ -138,7 +172,9 @@ void ScreenPainter::draw(const Cell& cell) {
         frame_bytes_.push_back(' ');
     } else {
         for (auto character : cell.characters) {
-            if (character == 0) break;
+            if (character == 0) {
+                break;
+            }
             append_utf8(frame_bytes_, character);
         }
     }
@@ -171,7 +207,9 @@ void ScreenPainter::append_terminal_state(TerminalModel& terminal) {
         frame_bytes_ += frame_state_.title;
         frame_bytes_.push_back('\a');
     }
-    if (terminal.take_bell()) frame_bytes_.push_back('\a');
+    if (terminal.take_bell()) {
+        frame_bytes_.push_back('\a');
+    }
 }
 
 void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_view status,
@@ -180,7 +218,9 @@ void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_v
     const auto cursor = terminal.cursor().position;
     const auto has_blank_suffix = [&](int row, int first_column) {
         for (int col = first_column; col < cols_; ++col) {
-            if (terminal.display_cell(row, col) != Cell{} || terminal.cell_awaits_confirmation(row, col)) return false;
+            if (terminal.display_cell(row, col) != Cell{} || terminal.cell_awaits_confirmation(row, col)) {
+                return false;
+            }
         }
         return true;
     };
@@ -190,7 +230,9 @@ void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_v
     if (!status.empty()) {
         if (placement == StatusPlacement::bottom_row) {
             status_row = rows_ - 1;
-            if (status_row == cursor.row && status_row > 0) --status_row;
+            if (status_row == cursor.row && status_row > 0) {
+                --status_row;
+            }
             status = status.substr(0, cols_);
         } else if (status.size() <= static_cast<std::size_t>(cols_) && !terminal.alternate_screen()) {
             status_column = cols_ - static_cast<int>(status.size());
@@ -203,11 +245,17 @@ void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_v
             }
         }
     }
-    if (status_row < 0) status = {};
+    if (status_row < 0) {
+        status = {};
+    }
     if (status != status_label_ || status_row != status_label_row_ ||
         (status_row >= 0 && status_column != status_label_column_)) {
-        if (status_label_row_ >= 0) dirty_rows[status_label_row_].include(status_label_column_, cols_);
-        if (status_row >= 0) dirty_rows[status_row].include(status_column, cols_);
+        if (status_label_row_ >= 0) {
+            dirty_rows[status_label_row_].include(status_label_column_, cols_);
+        }
+        if (status_row >= 0) {
+            dirty_rows[status_row].include(status_column, cols_);
+        }
         status_label_ = status;
         status_label_row_ = status_row;
         status_label_column_ = status_column;
@@ -230,7 +278,9 @@ void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_v
                 }
             }
         }
-        if (next_latency_row == -1) next_latency_label.clear();
+        if (next_latency_row == -1) {
+            next_latency_label.clear();
+        }
     }
     if (next_latency_label != latency_label_ || next_latency_row != latency_label_row_) {
         if (latency_label_row_ >= 0) {
@@ -247,7 +297,9 @@ void ScreenPainter::update_overlay_damage(TerminalModel& terminal, std::string_v
 void ScreenPainter::append_cursor_state(bool wrote_cells) {
     const auto& target_cursor = frame_state_.cursor;
     const auto& presented_cursor = presented_state_.cursor;
-    if (wrote_cells) frame_bytes_ += "\x1b[0m";
+    if (wrote_cells) {
+        frame_bytes_ += "\x1b[0m";
+    }
     if (needs_screen_reset_ || wrote_cells || target_cursor.position != presented_cursor.position) {
         position(target_cursor.position.row, target_cursor.position.col);
     }
@@ -265,7 +317,9 @@ void ScreenPainter::append_cursor_state(bool wrote_cells) {
 }
 
 void ScreenPainter::prepare(TerminalModel& terminal, std::string_view status, StatusPlacement placement) {
-    if (has_pending_output()) return;
+    if (has_pending_output()) {
+        return;
+    }
     frame_bytes_.clear();
     frame_write_offset_ = 0;
     frame_updates_.clear();
@@ -280,7 +334,6 @@ void ScreenPainter::prepare(TerminalModel& terminal, std::string_view status, St
     const int latency_column = cols_ - static_cast<int>(latency_label_.size());
     Cell style;
     bool wrote_cells = false;
-    constexpr int cell_scan_budget = 4096;
     int cells_examined = 0;
     unpainted_damage_remains_ = false;
     const auto priority_row = terminal.optimistic_paint_row();
@@ -290,7 +343,9 @@ void ScreenPainter::prepare(TerminalModel& terminal, std::string_view status, St
         const int row = visited == -1 ? *priority_row : next_row_to_scan_;
         if (visited >= 0) {
             next_row_to_scan_ = (next_row_to_scan_ + 1) % rows_;
-            if (priority_row == row) continue;
+            if (priority_row == row) {
+                continue;
+            }
         }
         const bool repaint = needs_row_repaint_[row];
         const auto dirty = repaint ? DirtyRange{0, cols_} : dirty_rows[row];
@@ -322,14 +377,20 @@ void ScreenPainter::prepare(TerminalModel& terminal, std::string_view status, St
             if (!changed && cell.width == 2 && col + 1 < cols_ && !repaint) {
                 changed = presented_cells_[index + 1].width != 0;
             }
-            if (!changed && !repaint) continue;
+            if (!changed && !repaint) {
+                continue;
+            }
             frame_updates_.push_back({index, cell});
-            if (!changed || cell.width == 0) continue;
+            if (!changed || cell.width == 0) {
+                continue;
+            }
             if (!wrote_cells) {
                 mode(25, false);
                 wrote_cells = true;
             }
-            if (next_column != col) position(row, col);
+            if (next_column != col) {
+                position(row, col);
+            }
             if (cell.attributes != style.attributes || cell.foreground != style.foreground ||
                 cell.background != style.background) {
                 append_sgr(frame_bytes_, cell);
@@ -344,18 +405,25 @@ void ScreenPainter::prepare(TerminalModel& terminal, std::string_view status, St
 }
 
 void ScreenPainter::flush(int fd) {
-    if (!has_pending_output()) return;
-    constexpr std::size_t write_budget = 16 * 1024;
+    if (!has_pending_output()) {
+        return;
+    }
     const auto chunk = std::string_view(frame_bytes_).substr(frame_write_offset_, write_budget);
     const auto bytes_written = write(fd, chunk.data(), chunk.size());
     if (bytes_written <= 0) {
-        if (bytes_written < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) return;
+        if (bytes_written < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return;
+        }
         throw std::system_error(bytes_written < 0 ? errno : EIO, std::generic_category(), "paint terminal");
     }
     frame_write_offset_ += static_cast<std::size_t>(bytes_written);
-    if (has_pending_output()) return;
+    if (has_pending_output()) {
+        return;
+    }
     if (frame_geometry_matches_) {
-        for (const auto& update : frame_updates_) presented_cells_[update.index] = update.cell;
+        for (const auto& update : frame_updates_) {
+            presented_cells_[update.index] = update.cell;
+        }
     }
     std::swap(presented_state_, frame_state_);
 }

@@ -15,7 +15,9 @@ void copy_chunk(const ByteChunk& source, ByteChunk& destination) {
 } // namespace
 
 void ChunkQueue::push_locked(const ByteChunk& chunk) {
-    if (chunk.size > chunk.data.size()) throw std::length_error("invalid transport chunk length");
+    if (chunk.size > chunk.data.size()) {
+        throw std::length_error("invalid transport chunk length");
+    }
     const auto tail_index = (head_index_ + queued_chunks_) % slots_.size();
     copy_chunk(chunk, slots_[tail_index]);
     ++queued_chunks_;

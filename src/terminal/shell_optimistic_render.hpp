@@ -1,5 +1,7 @@
 #pragma once
 
+#include "clock.hpp"
+#include "terminal/edit.hpp"
 #include "terminal/screen_types.hpp"
 
 #include <array>
@@ -10,11 +12,6 @@
 #include <vector>
 
 namespace sshf {
-
-using Clock = std::chrono::steady_clock;
-
-enum class ShellContext { unrecognised, probing, editing, uncertain };
-enum class Edit { insert, backspace, erase, left, right };
 
 class ScreenDamage;
 class TerminalModel;
@@ -64,6 +61,7 @@ private:
 
     static constexpr int command_limit = 256;
     static constexpr std::size_t pending_edit_limit = 128;
+    static constexpr std::size_t confirmation_history_size = 8;
     struct PendingEdit {
         std::string expected_cells;
         Position expected_cursor;
@@ -82,7 +80,7 @@ private:
     Clock::time_point next_latency_refresh_ = Clock::time_point::min();
     int latest_confirmation_latency_ms_ = -1;
     int edit_confirmation_latency_ms_ = -1;
-    std::array<std::chrono::milliseconds, 8> recent_confirmation_times_{};
+    std::array<std::chrono::milliseconds, confirmation_history_size> recent_confirmation_times_{};
     std::size_t next_confirmation_index_ = 0;
     ShellContext shell_context_ = ShellContext::unrecognised;
     bool require_confirmed_enter_ = false;

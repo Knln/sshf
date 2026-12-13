@@ -8,20 +8,29 @@
 
 namespace sshf {
 
+namespace {
+
 // Reserve space outside the paste budget for a keyboard read and parser replies.
 constexpr std::size_t pending_byte_limit = paste_limit + 128 * 1024;
 constexpr std::size_t pending_segment_limit = 512;
+constexpr std::size_t pending_segment_headroom = 2;
 constexpr std::size_t reply_reserve = 64 * 1024;
 constexpr std::size_t input_byte_limit = pending_byte_limit - chunk_size - reply_reserve;
 constexpr std::size_t max_paste_bytes = paste_limit + paste_begin.size() + paste_end.size();
+constexpr int max_chunks_per_turn = 4;
+
+} // namespace
 
 bool PendingInput::can_accept_keyboard_read() const {
     return stored_bytes_ <= input_byte_limit && segments_.size() < pending_segment_limit;
 }
 
 void PendingInput::append(std::string_view bytes) {
-    if (bytes.empty()) return;
-    if (bytes.size() > pending_byte_limit - stored_bytes_ || segments_.size() > pending_segment_limit + 2) {
+    if (bytes.empty()) {
+        return;
+    }
+    if (bytes.size() > pending_byte_limit - stored_bytes_ ||
+        segments_.size() > pending_segment_limit + pending_segment_headroom) {
         throw std::runtime_error("pending input capacity exhausted");
     }
     if (!segments_.empty() && !segments_.back().paste &&
@@ -47,7 +56,6 @@ bool PendingInput::append_paste(std::string& bytes) {
 }
 
 bool PendingInput::pump(PtyTransport& transport) {
-    constexpr int max_chunks_per_turn = 4;
     ByteChunk chunk;
     for (int count = 0; count < max_chunks_per_turn && !segments_.empty(); ++count) {
         auto& front_segment = segments_.front();
@@ -63,7 +71,9 @@ bool PendingInput::pump(PtyTransport& transport) {
             started_pastes_.push_back({queued_bytes_, queued_bytes_ + front_segment.data.size()});
         }
         if (!transport.submit(chunk)) {
-            if (starts_paste) started_pastes_.pop_back();
+            if (starts_paste) {
+                started_pastes_.pop_back();
+            }
             return false;
         }
         queued_bytes_ += chunk.size;

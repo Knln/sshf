@@ -1,5 +1,6 @@
 #pragma once
 
+#include "clock.hpp"
 #include "session/options.hpp"
 #include "session/remote_paint_schedule.hpp"
 #include "session/pending_input.hpp"
@@ -27,7 +28,7 @@ struct SessionResult {
     int read_error = 0;
     int write_error = 0;
     int resize_error = 0;
-    bool drain_expired = false;
+    bool session_drain_expired = false;
     bool unwritten = false;
     bool interrupted_paste = false;
     bool submission_uncertain = false;

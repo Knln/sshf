@@ -16,10 +16,18 @@
 
 namespace sshf {
 
+namespace {
+
+constexpr int shutdown_attempts = 20;
+constexpr auto shutdown_retry_interval = std::chrono::milliseconds(10);
+
+} // namespace
+
+// init an ssh subprocess with raii ownership
 SshProcess::SshProcess(char* const argv[], const termios& cooked, winsize size) {
     int pty_master = -1;
     termios pty_settings = cooked;
-    pid_ = forkpty(&pty_master, nullptr, &pty_settings, &size);
+    pid_ = forkpty(&pty_master, nullptr, &pty_settings, &size); // forks ssh subprocess with its own session and terminaal
     if (pid_ == -1) {
         system_failure("forkpty");
     }
@@ -32,8 +40,9 @@ SshProcess::SshProcess(char* const argv[], const termios& cooked, winsize size) 
         for (int number : {SIGWINCH, SIGCHLD, SIGTERM, SIGHUP, SIGINT, SIGQUIT, SIGTSTP}) {
             sigaction(number, &defaults, nullptr);
         }
-        sigprocmask(SIG_SETMASK, &unblocked, nullptr);
+        sigprocmask(SIG_SETMASK, &unblocked, nullptr); // reset signal mask before the exec replacement
         execvp(argv[0], argv);
+        // exec failed and terminate immediately without running the child's userspace cleanup
         constexpr char error[] = "sshf: could not execute ssh\n";
         (void)write(STDERR_FILENO, error, sizeof(error) - 1);
         _exit(127);
@@ -43,6 +52,7 @@ SshProcess::SshProcess(char* const argv[], const termios& cooked, winsize size) 
     try {
         configure_fd(pty_master_.get());
     } catch (...) {
+        // if pty configuring fails reap the child
         kill(pid_, SIGKILL);
         while (waitpid(pid_, nullptr, 0) == -1 && errno == EINTR) {}
         throw;
@@ -53,16 +63,16 @@ SshProcess::~SshProcess() {
     if (exited_) {
         return;
     }
-    // Closing the master signals the foreground group on the child PTY.
     pty_master_ = FileDescriptor();
     kill(pid_, SIGHUP);
     kill(pid_, SIGCONT);
-    for (int attempt = 0; attempt < 20; ++attempt) {
+    // give ssh a grace period to terminate voluntarily
+    for (int attempt = 0; attempt < shutdown_attempts; ++attempt) {
         const pid_t result = waitpid(pid_, nullptr, WNOHANG);
         if (result == pid_ || (result == -1 && errno == ECHILD)) {
             return;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        std::this_thread::sleep_for(shutdown_retry_interval);
     }
     kill(pid_, SIGKILL);
     while (waitpid(pid_, nullptr, 0) == -1 && errno == EINTR) {}

@@ -5,8 +5,16 @@
 
 namespace sshf {
 
+namespace {
+
+constexpr int max_screen_dimension = 1000;
+constexpr int max_screen_cells = 250'000;
+
+} // namespace
+
 std::size_t screen_area(int rows, int cols) {
-    if (rows < 1 || cols < 1 || rows > 1000 || cols > 1000 || rows * cols > 250'000) {
+    if (rows < 1 || cols < 1 || rows > max_screen_dimension || cols > max_screen_dimension ||
+        rows * cols > max_screen_cells) {
         throw std::runtime_error("unsupported terminal dimensions");
     }
     return static_cast<std::size_t>(rows * cols);

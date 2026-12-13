@@ -64,7 +64,7 @@ void SessionSignals::restore_signals(std::size_t handler_count) noexcept {
 }
 
 void SessionSignals::enable_on_main() {
-    const int error = pthread_sigmask(SIG_UNBLOCK, &watched_mask_, nullptr);
+    const int error = pthread_sigmask(SIG_UNBLOCK, &watched_mask_, nullptr); // unblock all signals
     if (error != 0) {
         system_failure("enable signals", error);
     }

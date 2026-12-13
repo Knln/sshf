@@ -10,6 +10,9 @@ namespace sshf {
 
 namespace {
 
+constexpr std::size_t outgoing_queue_capacity = 32;
+constexpr std::size_t incoming_queue_capacity = 64;
+
 int wait_for_io(std::span<pollfd> descriptors) {
     int result;
     do {
@@ -29,7 +32,8 @@ int set_pty_window_size(int fd, winsize& size) {
 } // namespace
 
 PtyTransport::PtyTransport(int pty_master, const WakeupPipe& session_wakeup)
-    : pty_master_(pty_master), session_wakeup_(session_wakeup) {
+    : pty_master_(pty_master), session_wakeup_(session_wakeup),
+      outgoing_(outgoing_queue_capacity), incoming_(incoming_queue_capacity) {
     try {
         reader_ = std::thread([this]() { read_loop(); });
         writer_ = std::thread([this]() {
@@ -69,6 +73,7 @@ void PtyTransport::resize(winsize size) {
     writer_wakeup_.notify();
 }
 
+// use cooperative cancellation and unblock workers waiting on kernel io or queue capacity
 void PtyTransport::stop() noexcept {
     stopping_.store(true);
     incoming_.close();
@@ -77,8 +82,12 @@ void PtyTransport::stop() noexcept {
 }
 
 void PtyTransport::join() {
-    if (reader_.joinable()) reader_.join();
-    if (writer_.joinable()) writer_.join();
+    if (reader_.joinable()) {
+        reader_.join();
+    }
+    if (writer_.joinable()) {
+        writer_.join();
+    }
 }
 
 void PtyTransport::read_loop() {
@@ -147,7 +156,9 @@ void PtyTransport::write_loop() {
             if (count > 0) {
                 chunk_write_offset += static_cast<std::size_t>(count);
                 written_.fetch_add(static_cast<std::size_t>(count), std::memory_order_release);
-                if (chunk_write_offset == chunk.size) session_wakeup_.notify();
+                if (chunk_write_offset == chunk.size) {
+                    session_wakeup_.notify();
+                }
                 continue;
             }
             if (count == -1 && errno == EINTR) {
