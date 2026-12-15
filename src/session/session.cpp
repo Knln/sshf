@@ -116,13 +116,13 @@ void Session::event_loop(SessionResult& result) {
     }
     // reactor pattern on a single event loop thread w/ exclusive ownership of the terminal
     for (;;) {
+        // non-blocking pipe buffer for main event loop for pending work
+        event_wakeup_.drain();
         const auto now = Clock::now();
         if (const int signal = SessionSignals::termination(); signal != 0) {
             result.code = 128 + signal;
             break;
         }
-        // non-blocking pipe buffer for main event loop for pending work
-        event_wakeup_.drain();
         ssh_process_.poll_exit();
         if (const int error = transport_.take_resize_error(); error != 0) {
             result.resize_error = error;
