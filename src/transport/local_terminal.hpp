@@ -23,4 +23,4 @@ private:
     bool emulated_ = false;
 };
 
-} // namespace sshf
+}

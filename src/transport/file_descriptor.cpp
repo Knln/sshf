@@ -37,4 +37,4 @@ FileDescriptor& FileDescriptor::operator=(FileDescriptor&& other) noexcept {
     return *this;
 }
 
-} // namespace sshf
+}

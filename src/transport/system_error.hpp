@@ -9,4 +9,4 @@ namespace sshf {
     throw std::system_error(error, std::generic_category(), operation);
 }
 
-} // namespace sshf
+}

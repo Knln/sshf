@@ -18,4 +18,4 @@ constexpr std::size_t mirrored_mode_index(long mode) {
 constexpr auto bracketed_paste_index = mirrored_mode_index(2004);
 static_assert(bracketed_paste_index < mirrored_modes.size());
 
-} // namespace sshf
+}

@@ -20,7 +20,7 @@ constexpr std::size_t input_byte_limit = pending_byte_limit - chunk_size - reply
 constexpr std::size_t max_paste_bytes = paste_limit + paste_begin.size() + paste_end.size();
 constexpr int max_chunks_per_turn = 4;
 
-} // namespace
+}
 
 bool PendingInput::can_accept_keyboard_read() const {
     return stored_bytes_ <= input_byte_limit && segments_.size() < pending_segment_limit;
@@ -93,4 +93,4 @@ bool PendingInput::paste_interrupted(std::size_t written) const {
     });
 }
 
-} // namespace sshf
+}

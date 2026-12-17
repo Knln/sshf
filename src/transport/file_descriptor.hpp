@@ -21,4 +21,4 @@ private:
 void configure_fd(int fd);
 void notify_fd(int fd) noexcept;
 
-} // namespace sshf
+}

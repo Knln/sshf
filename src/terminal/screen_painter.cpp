@@ -126,7 +126,7 @@ void append_sgr(std::string& output, const Cell& cell) {
     output.push_back('m');
 }
 
-} // namespace
+}
 
 ScreenPainter::ScreenPainter(int rows, int cols)
     : rows_(rows), cols_(cols), presented_cells_(screen_area(rows, cols)), needs_row_repaint_(rows, true) {
@@ -429,4 +429,4 @@ void ScreenPainter::flush(int fd) {
     std::swap(presented_state_, frame_state_);
 }
 
-} // namespace sshf
+}

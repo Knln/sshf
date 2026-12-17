@@ -10,7 +10,7 @@ namespace {
 constexpr int max_screen_dimension = 1000;
 constexpr int max_screen_cells = 250'000;
 
-} // namespace
+}
 
 std::size_t screen_area(int rows, int cols) {
     if (rows < 1 || cols < 1 || rows > max_screen_dimension || cols > max_screen_dimension ||
@@ -41,4 +41,4 @@ void DirtyRange::include(int start, int finish) {
     }
 }
 
-} // namespace sshf
+}

@@ -604,7 +604,7 @@ void paste_context_tracks_transitions() {
     }
 }
 
-} // namespace
+}
 
 int main() {
     try {

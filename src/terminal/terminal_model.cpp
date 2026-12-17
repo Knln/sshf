@@ -29,7 +29,7 @@ Colour colour(VTermColor value) {
     return {Colour::Kind::rgb, value.rgb.red, value.rgb.green, value.rgb.blue};
 }
 
-} // namespace
+}
 
 TerminalModel::TerminalModel(int rows, int cols, bool optimistic_render)
     : rows_(rows), cols_(cols),
@@ -226,4 +226,4 @@ bool TerminalModel::take_bell() {
     return std::exchange(bell_, false);
 }
 
-} // namespace sshf
+}

@@ -29,7 +29,7 @@ int set_pty_window_size(int fd, winsize& size) {
     return result;
 }
 
-} // namespace
+}
 
 PtyTransport::PtyTransport(int pty_master, const WakeupPipe& session_wakeup)
     : pty_master_(pty_master), session_wakeup_(session_wakeup),
@@ -188,4 +188,4 @@ void PtyTransport::write_loop() {
     session_wakeup_.notify();
 }
 
-} // namespace sshf
+}

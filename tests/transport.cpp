@@ -118,7 +118,7 @@ void shutdown_with_saturated_queues() {
     require(transport.reader_finished() && transport.read_error() == 0, "reader did not stop cleanly");
 }
 
-} // namespace
+}
 
 int main() {
     try {

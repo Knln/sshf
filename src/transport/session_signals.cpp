@@ -23,7 +23,7 @@ void handle_signal(int number) {
     }
 }
 
-} // namespace
+}
 
 SessionSignals::SessionSignals(const WakeupPipe& wakeup) {
     sigemptyset(&watched_mask_);
@@ -82,4 +82,4 @@ int SessionSignals::termination() noexcept {
     return termination_signal;
 }
 
-} // namespace sshf
+}

@@ -12,7 +12,7 @@ void copy_chunk(const ByteChunk& source, ByteChunk& destination) {
     destination.size = source.size;
 }
 
-} // namespace
+}
 
 void ChunkQueue::push_locked(const ByteChunk& chunk) {
     if (chunk.size > chunk.data.size()) {
@@ -74,4 +74,4 @@ bool ChunkQueue::empty() {
     return queued_chunks_ == 0;
 }
 
-} // namespace sshf
+}

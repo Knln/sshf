@@ -15,4 +15,4 @@ struct ByteChunk {
     std::span<const char> bytes() const { return {data.data(), size}; }
 };
 
-} // namespace sshf
+}

@@ -37,4 +37,4 @@ private:
     PasteRejection rejection_ = PasteRejection::none;
 };
 
-} // namespace sshf
+}

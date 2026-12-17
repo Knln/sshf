@@ -19,7 +19,7 @@ void usage(FILE* output) {
         output);
 }
 
-} // namespace
+}
 
 int main(int argc, char* argv[]) {
     try {

@@ -31,4 +31,4 @@ private:
     std::condition_variable space_available_;
 };
 
-} // namespace sshf
+}

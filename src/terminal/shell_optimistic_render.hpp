@@ -103,4 +103,4 @@ private:
     std::optional<std::size_t> prompt_erase_prefix_length_;
 };
 
-} // namespace sshf
+}

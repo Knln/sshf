@@ -29,7 +29,7 @@ int poll_timeout(Clock::time_point deadline) {
     return static_cast<int>(std::clamp<std::int64_t>(delay.count(), 0, std::numeric_limits<int>::max()));
 }
 
-} // namespace
+}
 
 bool Session::has_pending_display_output() const {
     return painter_ ? painter_->has_pending_output() : native_output_offset_ < native_output_.size;
@@ -250,4 +250,4 @@ SessionResult Session::run() {
     return result;
 }
 
-} // namespace sshf
+}

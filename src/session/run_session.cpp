@@ -59,4 +59,4 @@ int run_session(const SessionOptions& options, char* const argv[]) {
     return result.code;
 }
 
-} // namespace sshf
+}

@@ -108,4 +108,4 @@ private:
     std::size_t paste_mode_generation_ = 0;
 };
 
-} // namespace sshf
+}

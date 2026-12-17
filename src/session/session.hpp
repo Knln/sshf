@@ -110,4 +110,4 @@ private:
     std::size_t escape_sequence_length_ = 0;
 };
 
-} // namespace sshf
+}

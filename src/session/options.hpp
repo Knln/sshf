@@ -8,4 +8,4 @@ struct SessionOptions {
 
 int run_session(const SessionOptions& options, char* const argv[]);
 
-} // namespace sshf
+}

@@ -24,7 +24,7 @@ constexpr std::array edit_sequences{
     Key{"\x1b[3~", Edit::erase}
 };
 
-} // namespace
+}
 
 void Session::set_notice(std::string_view message, bool use_spare_cells) {
     notice_uses_spare_cells_ = use_spare_cells;
@@ -305,4 +305,4 @@ void Session::release_enter(char byte) {
     submitted_prompt_generation_ = terminal_->prompt_generation();
 }
 
-} // namespace sshf
+}

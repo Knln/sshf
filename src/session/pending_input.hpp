@@ -39,4 +39,4 @@ private:
     std::deque<ByteRange> started_pastes_;
 };
 
-} // namespace sshf
+}

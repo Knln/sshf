@@ -43,4 +43,4 @@ private:
     std::size_t remote_revision_ = 0;
 };
 
-} // namespace sshf
+}

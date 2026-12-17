@@ -24,4 +24,4 @@ private:
     int status_ = 0;
 };
 
-} // namespace sshf
+}

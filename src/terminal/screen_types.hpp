@@ -49,4 +49,4 @@ struct DirtyRange {
 
 std::size_t screen_area(int rows, int cols);
 
-} // namespace sshf
+}

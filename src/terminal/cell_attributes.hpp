@@ -15,4 +15,4 @@ constexpr int font_shift = 8;
 constexpr int small_shift = 12;
 constexpr int baseline_shift = 13;
 
-} // namespace sshf
+}

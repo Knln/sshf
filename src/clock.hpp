@@ -6,4 +6,4 @@ namespace sshf {
 
 using Clock = std::chrono::steady_clock;
 
-} // namespace sshf
+}

@@ -27,4 +27,4 @@ private:
     std::array<struct sigaction, watched.size()> previous_actions_{};
 };
 
-} // namespace sshf
+}

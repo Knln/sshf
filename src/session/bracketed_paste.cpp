@@ -57,4 +57,4 @@ void BracketedPaste::append_payload_byte(char byte) {
     multiline_ |= byte == '\r' || byte == '\n';
 }
 
-} // namespace sshf
+}

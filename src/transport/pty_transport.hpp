@@ -52,4 +52,4 @@ private:
     std::thread writer_;
 };
 
-} // namespace sshf
+}

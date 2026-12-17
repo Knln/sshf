@@ -155,7 +155,7 @@ void benchmark_remote(const char* name, const std::array<std::string, 2>& update
     report(name, measurements);
 }
 
-} // namespace
+}
 
 int main() {
     try {

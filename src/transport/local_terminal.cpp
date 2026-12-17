@@ -44,7 +44,7 @@ FileDescriptor open_local_terminal() {
     return terminal;
 }
 
-} // namespace
+}
 
 LocalTerminal::LocalTerminal()
     : fd_(open_local_terminal()) {
@@ -118,4 +118,4 @@ winsize LocalTerminal::size() const {
     return result;
 }
 
-} // namespace sshf
+}

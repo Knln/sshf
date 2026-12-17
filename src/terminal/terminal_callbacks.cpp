@@ -8,7 +8,7 @@ constexpr bool is_mouse_tracking_mode(int mode) {
     return mode == 9 || mode == 1000 || mode == 1002 || mode == 1003;
 }
 
-} // namespace
+}
 
 int TerminalModel::damage_callback(VTermRect rect, void* user) {
     auto& self = *static_cast<TerminalModel*>(user);
@@ -139,4 +139,4 @@ void TerminalModel::reply_callback(const char* bytes, std::size_t size, void* us
     self.replies_.append(bytes, size);
 }
 
-} // namespace sshf
+}

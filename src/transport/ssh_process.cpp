@@ -21,7 +21,7 @@ namespace {
 constexpr int shutdown_attempts = 20;
 constexpr auto shutdown_retry_interval = std::chrono::milliseconds(10);
 
-} // namespace
+}
 
 // init an ssh subprocess with raii ownership
 SshProcess::SshProcess(char* const argv[], const termios& cooked, winsize size) {
@@ -104,4 +104,4 @@ int SshProcess::exit_code() const {
     return WIFEXITED(status_) ? WEXITSTATUS(status_) : 128 + WTERMSIG(status_);
 }
 
-} // namespace sshf
+}

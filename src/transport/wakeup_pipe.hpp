@@ -17,4 +17,4 @@ private:
     FileDescriptor write_;
 };
 
-} // namespace sshf
+}

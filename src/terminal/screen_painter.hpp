@@ -65,4 +65,4 @@ private:
     std::size_t frame_write_offset_ = 0;
 };
 
-} // namespace sshf
+}

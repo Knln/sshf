@@ -10,7 +10,7 @@ namespace {
 
 constexpr std::size_t drain_byte_limit = 4096;
 
-} // namespace
+}
 
 WakeupPipe::WakeupPipe() {  // a simple self-pipe pattern to wake up on an event loop on async notifications.
     int pair[2];
@@ -36,4 +36,4 @@ void WakeupPipe::drain() const noexcept {
     } while (result == -1 && errno == EINTR);
 }
 
-} // namespace sshf
+}

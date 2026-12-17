@@ -33,7 +33,7 @@ EchoMatch match_echo(std::string_view observed, std::initializer_list<std::strin
     return match;
 }
 
-} // namespace
+}
 
 ShellOptimisticRender::ShellOptimisticRender(bool enabled, ScreenDamage& damage)
     : enabled_(enabled), damage_(damage) {
@@ -389,4 +389,4 @@ void ShellOptimisticRender::mark_command_damage(int first_offset, int end_offset
     damage_.mark_paint(command_start_.row, command_start_.col + first_offset, command_start_.col + end_offset);
 }
 
-} // namespace sshf
+}
